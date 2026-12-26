@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APS Bot 80% — Simulador de Atendimento</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --card: #131c31;
+      --border: #1e293b;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #0f1f38 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app { max-width: 720px; margin: 0 auto; display: grid; gap: 14px; }
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+    input, textarea {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--cyan); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .chip {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .chip:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-primary { background: var(--emerald); color: #04130d; }
+    .btn-cyan { background: var(--cyan); color: #04161c; }
+    .chat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 180px;
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 12px;
+      max-width: 85%;
+      font-size: 14px;
+      line-height: 1.4;
+      white-space: pre-line;
+    }
+    .user { align-self: flex-end; background: #1d4ed8; color: #fff; }
+    .bot { align-self: flex-start; background: #0b1324; border: 1px solid var(--border); }
+    .row { display: flex; gap: 8px; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0b1324;
+      color: var(--emerald);
+      border: 1px solid var(--emerald);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all .25s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <h2 style="margin:0;font-size:18px;">APS Bot 80%</h2>
+        <small style="color:var(--muted);">Simulador local + gerador de prompt do estabelecimento</small>
+      </div>
+      <span class="badge">Patos-PB • MVP</span>
+    </div>
+
+    <div class="card">
+      <div class="grid-2">
+        <label>Nome do estabelecimento
+          <input id="loja" value="Estabelecimento APS" />
+        </label>
+        <label>Horário de funcionamento
+          <input id="horario" value="Seg a Sáb, 18h às 23h" />
+        </label>
+        <label>Endereço / Bairro
+          <input id="endereco" value="Centro, Patos-PB" />
+        </label>
+        <label>Chave Pix
+          <input id="pix" value="pereiraanderson0568@gmail.com" />
+        </label>
+      </div>
+      <label>Produtos / Serviços e preços (1 por linha)
+        <textarea id="catalogo" rows="3">Combo Clássico - R$ 28,00
+Taxa de entrega - R$ 6,00
+Atendimento sob encomenda - consultar atendente</textarea>
+      </label>
+      <div class="row">
+        <button class="btn-cyan" onclick="copiarPrompt()">Copiar Prompt Mestre</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chips">
+        <button class="chip" onclick="testar('Qual o horário de hoje?')">Horário</button>
+        <button class="chip" onclick="testar('Onde fica e qual a taxa de entrega?')">Local & Entrega</button>
+        <button class="chip" onclick="testar('Qual o Pix para pagar?')">Pix</button>
+        <button class="chip" onclick="testar('Vocês fazem desconto pra 10 unidades?')">Desconto (Humano)</button>
+      </div>
+      <div id="chat" class="chat">
+        <div class="msg bot">Olá! Teste uma pergunta rápida acima ou digite abaixo para simular o atendimento.</div>
+      </div>
+      <div class="row">
+        <input id="pergunta" placeholder="Digite a dúvida do cliente..." onkeydown="if(event.key==='Enter') enviar()" />
+        <button class="btn-primary" onclick="enviar()">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const toast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    };
+
+    const addMsg = (texto, tipo) => {
+      const chat = document.getElementById('chat');
+      const div = document.createElement('div');
+      div.className = `msg ${tipo}`;
+      div.textContent = texto;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    };
+
+    const montarPrompt = () => {
+      const loja = document.getElementById('loja').value.trim();
+      const horario = document.getElementById('horario').value.trim();
+      const endereco = document.getElementById('endereco').value.trim();
+      const pix = document.getElementById('pix').value.trim();
+      const catalogo = document.getElementById('catalogo').value.trim();
+
+      return [
+        `Você é o atendente virtual do ${loja} no WhatsApp. Responda em até 3 linhas, direto e simpático.`,
+        `Regras: use apenas os dados abaixo. Nunca invente preço, prazo ou estoque.`,
+        `Horário: ${horario} | Endereço: ${endereco} | Pix: ${pix}`,
+        `Catálogo:\n${catalogo}`,
+        `Se o cliente pedir desconto, reclamar ou fechar pedido complexo, responda: "Vou chamar um atendente humano para concluir com você."`
+      ].join('\n');
+    };
+
+    const copiarPrompt = async () => {
+      await navigator.clipboard.writeText(montarPrompt());
+      toast('Prompt copiado para a área de transferência!');
+    };
+
+    const responderSimulado = (q) => {
+      const t = q.toLowerCase();
+      const loja = document.getElementById('loja').value;
+      const horario = document.getElementById('horario').value;
+      const endereco = document.getElementById('endereco').value;
+      const pix = document.getElementById('pix').value;
+      const catalogo = document.getElementById('catalogo').value;
+
+      if (t.includes('desconto') || t.includes('reclama') || t.includes('atendente') || t.includes('10 unidades')) {
+        return 'Entendido! Vou acionar um atendente humano para negociar e concluir esse atendimento com você.';
+      }
+      if (t.includes('horário') || t.includes('horario') || t.includes('abre')) {
+        return `No ${loja}, atendemos: ${horario}.`;
+      }
+      if (t.includes('pix') || t.includes('pagar')) {
+        return `Nosso Pix é: ${pix}. Após o pagamento, envie o comprovante por aqui.`;
+      }
+      if (t.includes('onde') || t.includes('entrega') || t.includes('taxa') || t.includes('preço') || t.includes('preco')) {
+        return `Local: ${endereco}.\nResumo:\n${catalogo}`;
+      }
+      return `Posso ajudar com horário, endereço, Pix ou catálogo. Se preferir, digite "atendente" para falar com a equipe.`;
+    };
+
+    const enviar = () => {
+      const input = document.getElementById('pergunta');
+      const q = input.value.trim();
+      if (!q) return;
+      addMsg(q, 'user');
+      addMsg(responderSimulado(q), 'bot');
+      input.value = '';
+    };
+
+    const testar = (q) => {
+      document.getElementById('pergunta').value = q;
+      enviar();
+    };
+  </script>
+</body>
+</html>

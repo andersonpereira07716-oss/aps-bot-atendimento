@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APS Bot 80% — Console Profissional</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --card: #131c31;
+      --border: #1e293b;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --danger: #f43f5e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #0f1f38 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .app { max-width: 820px; margin: 0 auto; display: grid; gap: 14px; }
+    .header, .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12); color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { font-size: 12px; color: var(--muted); display: grid; gap: 5px; }
+    input, textarea {
+      width: 100%; background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 12px; font-size: 14px; outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--cyan); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button {
+      min-height: 44px; border: 0; border-radius: 10px;
+      padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .chip { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .chip:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+    .btn-cyan { background: var(--cyan); color: #04161c; }
+    .btn-emerald { background: var(--emerald); color: #04130d; }
+    .btn-amber { background: var(--amber); color: #191002; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; padding: 6px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .chat {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; min-height: 190px; max-height: 340px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg {
+      padding: 10px 12px; border-radius: 12px; max-width: 85%;
+      font-size: 14px; line-height: 1.45; white-space: pre-line; word-break: break-word;
+    }
+    .user { align-self: flex-end; background: #1d4ed8; color: #fff; }
+    .bot { align-self: flex-start; background: #0b1324; border: 1px solid var(--border); }
+    .alert { align-self: center; background: rgba(245, 158, 11, 0.14); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.4); font-size: 12px; }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; margin: auto; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      background: #0b1324; color: var(--emerald); border: 1px solid var(--emerald);
+      padding: 11px 16px; border-radius: 10px; font-size: 13px; opacity: 0;
+      pointer-events: none; transition: all .22s ease; z-index: 60;
+    }
+    .toast.err { color: var(--danger); border-color: var(--danger); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div>
+        <h1 style="margin:0;font-size:19px;">APS Bot 80%</h1>
+        <small style="color:var(--muted);">Console seguro • Catálogo separado • Transbordo controlado</small>
+      </div>
+      <span class="badge">Patos-PB • Hardened</span>
+    </header>
+
+    <section class="card" aria-label="Configuração do estabelecimento">
+      <div class="grid-2">
+        <label>Nome do estabelecimento
+          <input id="loja" maxlength="80" value="Estabelecimento APS" />
+        </label>
+        <label>Horário de funcionamento
+          <input id="horario" maxlength="100" value="Seg a Sáb, 18h às 23h" />
+        </label>
+        <label>Endereço / Bairro
+          <input id="endereco" maxlength="120" value="Centro, Patos-PB" />
+        </label>
+        <label>Chave Pix (mascarável)
+          <div class="row" style="gap:6px;">
+            <input id="pix" maxlength="120" value="pereiraanderson0568@gmail.com" style="flex:1;" />
+            <button id="togglePix" type="button" class="chip" aria-pressed="false">Ocultar</button>
+          </div>
+        </label>
+      </div>
+      <label style="margin-top:10px;">Produtos / Serviços e preços (1 por linha — sem regras de prompt)
+        <textarea id="catalogo" rows="3" maxlength="1500">Combo Clássico - R$ 28,00
+Taxa de entrega - R$ 6,00
+Atendimento sob encomenda - consultar atendente</textarea>
+      </label>
+      <label style="margin-top:10px;">Regra de transbordo humano (separada do catálogo)
+        <input id="regraTransbordo" maxlength="200" value="Vou chamar um atendente humano para te ajudar agora." />
+      </label>
+      <div class="row" style="margin-top:12px;">
+        <button id="btnCopiar" type="button" class="btn-cyan">Copiar Prompt Mestre</button>
+        <span id="statusModo" class="status-pill">Modo: <strong>BOT</strong></span>
+        <button id="btnRetomar" type="button" class="btn-amber" hidden>Retomar Bot</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Simulador de atendimento">
+      <div class="row" style="margin-bottom:10px;">
+        <button type="button" class="chip" data-q="Qual o horário de hoje?">Horário</button>
+        <button type="button" class="chip" data-q="Onde fica e qual a taxa de entrega?">Local & Entrega</button>
+        <button type="button" class="chip" data-q="Qual o Pix para pagar?">Pix</button>
+        <button type="button" class="chip" data-q="Vocês fazem desconto pra 10 unidades?">Desconto (Humano)</button>
+        <button type="button" class="chip" id="btnLimpar">Limpar</button>
+      </div>
+      <div id="chat" class="chat" aria-live="polite">
+        <div class="empty">Nenhuma mensagem ainda. Teste uma dúvida rápida ou digite abaixo.</div>
+      </div>
+      <form id="formChat" class="row" style="margin-top:10px;">
+        <input id="pergunta" maxlength="500" placeholder="Digite a dúvida do cliente..." autocomplete="off" style="flex:1;" />
+        <button id="btnEnviar" type="submit" class="btn-emerald">Enviar</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
